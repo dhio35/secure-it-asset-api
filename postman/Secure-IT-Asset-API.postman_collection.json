@@ -1,0 +1,341 @@
+{
+  "info": {
+    "name": "Secure IT Asset API",
+    "description": "Postman collection for local testing of authentication, asset CRUD, validation, and role-based authorization. Use only with a local/test database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "viewerUsername",
+      "value": "viewer"
+    },
+    {
+      "key": "viewerPassword",
+      "value": "Viewer123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "viewerToken",
+      "value": ""
+    },
+    {
+      "key": "assetId",
+      "value": ""
+    },
+    {
+      "key": "testAssetCode",
+      "value": "AST-POSTMAN-001"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin login returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const token = body.token || body.accessToken || body.access_token || body.jwt;",
+                  "pm.test('JWT token is returned', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "if (token) pm.collectionVariables.set('adminToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Viewer Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Viewer login returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const token = body.token || body.accessToken || body.access_token || body.jwt;",
+                  "pm.test('JWT token is returned', () => pm.expect(token).to.be.a('string').and.not.empty);",
+                  "if (token) pm.collectionVariables.set('viewerToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{viewerUsername}}\",\n  \"password\": \"{{viewerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Asset API (Admin)",
+      "item": [
+        {
+          "name": "Get All Assets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets"
+          }
+        },
+        {
+          "name": "Get Asset Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets/summary"
+          }
+        },
+        {
+          "name": "Create Test Asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Asset creation returns 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Response contains asset ID', () => pm.expect(body.id).to.exist);",
+                  "if (body.id !== undefined) pm.collectionVariables.set('assetId', String(body.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetCode\": \"{{testAssetCode}}\",\n  \"assetName\": \"Postman Regression Test Asset\",\n  \"category\": \"SERVER\",\n  \"brand\": \"Test Vendor\",\n  \"serialNumber\": \"SN-POSTMAN-001\",\n  \"location\": \"Test Lab\",\n  \"status\": \"UP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/assets"
+          }
+        },
+        {
+          "name": "Get Created Test Asset",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets/{{assetId}}"
+          }
+        },
+        {
+          "name": "Update Test Asset",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetCode\": \"{{testAssetCode}}\",\n  \"assetName\": \"Postman Regression Test Asset Updated\",\n  \"category\": \"SERVER\",\n  \"brand\": \"Test Vendor\",\n  \"serialNumber\": \"SN-POSTMAN-001\",\n  \"location\": \"Test Lab\",\n  \"status\": \"DOWN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/assets/{{assetId}}"
+          }
+        },
+        {
+          "name": "Delete Test Asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Asset deletion returns 204', () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset('assetId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/assets/{{assetId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Security Tests",
+      "item": [
+        {
+          "name": "Get Assets - No Auth (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthenticated request returns 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/assets"
+          }
+        },
+        {
+          "name": "Create Asset - Viewer (Expect 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Viewer cannot create assets', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{viewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetCode\": \"AST-VIEWER-DENIED\",\n  \"assetName\": \"Viewer Permission Test\",\n  \"category\": \"SERVER\",\n  \"status\": \"UP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/assets"
+          }
+        },
+        {
+          "name": "Create Asset - Invalid Status (Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid status returns 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetCode\": \"AST-INVALID-STATUS\",\n  \"assetName\": \"Invalid Status Test\",\n  \"category\": \"SERVER\",\n  \"status\": \"INVALID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/assets"
+          }
+        }
+      ]
+    }
+  ]
+}
